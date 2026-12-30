@@ -1,0 +1,17 @@
+/
+  Content-Security-Policy: frame-ancestors 'none'; sandbox allow-scripts allow-same-origin allow-forms allow-downloads
+  X-Content-Type-Options: nosniff
+/index.html
+  Content-Security-Policy: frame-ancestors 'none'; sandbox allow-scripts allow-same-origin allow-forms allow-downloads
+  X-Content-Type-Options: nosniff
+/tunnel.html
+  Content-Security-Policy: sandbox allow-scripts; frame-ancestors __ORIGIN__
+/tunnel
+  Content-Security-Policy: sandbox allow-scripts; frame-ancestors __ORIGIN__
+/baseline.html
+  Content-Security-Policy: sandbox allow-scripts; frame-ancestors __ORIGIN__
+/baseline
+  Content-Security-Policy: sandbox allow-scripts; frame-ancestors __ORIGIN__
+/*
+  Access-Control-Allow-Origin: *
+  Referrer-Policy: no-referrer
