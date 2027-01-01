@@ -2,7 +2,7 @@
 
 Fail-closed [Nym mixnet](https://nym.com) routing for BNB Chain apps that have no network permission of their own.
 
-Live on BNB testnet: https://quietroute.pages.dev
+Live on BNB testnet: https://quietroute.pages.dev · [88-second demo](https://quietroute.pages.dev/demo.mp4)
 
 The app cannot open a connection. Only an isolated tunnel can. A request either goes through the mixnet or fails.
 
@@ -86,7 +86,7 @@ Limits:
 
 - BNB testnet. The only thing that can be sent is test USDT.
 - One transfer at a time, with a cap per transfer and for the whole run. The count lives in memory, so restarting the server resets it.
-- If a transfer may have left, the reply says so (or, after a crash, stderr has the hash), gives the hash and keeps the amount counted. Nothing is resent. A transfer that fails on chain stays counted too.
+- If a transfer may have left, the reply says so (or, after a crash, stderr has the hash), gives the hash and keeps the amount counted. No second transfer is ever made. While waiting for confirmation the same signed transaction is broadcast again every 12 seconds or so, because the sponsor sometimes accepts one and drops it: same hash, so it counts once. A transfer that fails on chain stays counted too.
 - Token names and symbols are cut to 32 characters and stripped of control characters. They are still unverified text written by whoever made the token.
 - A tool that fails returns `isError: true` with one line of text.
 

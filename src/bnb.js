@@ -81,13 +81,15 @@ export function createBnb(router, { chainId = 97 } = {}) {
         throw e;
       }
     },
-    async waitReceipt(hash, { timeoutMs = 120000, pollMs = 3000, now = Date.now, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
-      for (const until = now() + timeoutMs; ;) {
+    // The sponsor sometimes accepts a transaction and never passes it on. `resend` repeats the same signed bytes: same hash, so it can only count once.
+    async waitReceipt(hash, { resend, resendEvery = 4, timeoutMs = 120000, pollMs = 3000, now = Date.now, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
+      for (let until = now() + timeoutMs, n = 1; ; n++) {
         const r = await ask('receipt', 'eth_getTransactionReceipt', [hash]).catch(e => { if (!(e instanceof MixnetError)) throw e; return null; });
         if (r?.status === '0x1') return r;
         if (r) throw new Error(`the transaction failed on chain: ${hash}`);
         if (now() >= until) throw new Error(`not confirmed yet, it may still go through: ${hash}`);
         await sleep(pollMs);
+        if (resend && n % resendEvery === 0) await ask(resend.sponsored ? 'sponsor' : 'send', 'eth_sendRawTransaction', [resend.raw]).catch(() => {});
       }
     },
   };

@@ -85,7 +85,7 @@ $('send').addEventListener('submit', async event => {
     say('Signed on this page. Sending through the mixnet');
     try { await bnb.send({ ...signed, sponsored: tx.sponsored }); } catch (e) { if (!e.maybeSent) throw e; }
     say('Sent. Waiting for the block');
-    const receipt = await bnb.waitReceipt(signed.hash);
+    const receipt = await bnb.waitReceipt(signed.hash, { resend: { raw: signed.raw, sponsored: tx.sponsored } });
     say(`Confirmed in block ${Number(receipt.blockNumber).toLocaleString('en')} after ${seconds(performance.now() - began)}. ${tx.sponsored ? `${tx.sponsorName || 'The sponsor'} paid the fee.` : ''}`, 'good');
     $('step').append(el('br'), el('span', { className: 'hash', textContent: signed.hash }));
     refresh().catch(() => {});

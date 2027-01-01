@@ -89,6 +89,18 @@ test('a resend that the node already knows counts as sent', async () => {
   await assert.rejects(createBnb(chain({ eth_sendRawTransaction: `0x${'00'.repeat(32)}` })).send({ raw: '0x01', hash }), /different transaction hash/);
 });
 
+test('waiting repeats the same signed bytes to the sponsor, and survives its errors', async () => {
+  let clock = 0, sent = []; const mined = { status: '0x1' };
+  const router = { rpc: async (flow, method, params) => {
+    if (method === 'eth_chainId') return '0x61';
+    if (method === 'eth_sendRawTransaction') { sent.push([flow, params[0]]); if (sent.length === 1) throw new RpcError('already known'); return hash; }
+    return sent.length === 2 ? mined : null;
+  } };
+  assert.equal(await createBnb(router).waitReceipt(hash, { resend: { raw: '0x0a', sponsored: true }, now: () => clock, sleep: async ms => { clock += ms; } }), mined);
+  assert.deepEqual(sent, [['sponsor', '0x0a'], ['sponsor', '0x0a']]);
+  assert.equal(clock, 24000);
+});
+
 test('failed and not-yet-confirmed are told apart', async () => {
   let clock = 0; const wait = r => createBnb(r).waitReceipt(hash, { timeoutMs: 9000, now: () => clock, sleep: async ms => { clock += ms; } });
   let n = 0; const ok = chain({ eth_getTransactionReceipt: () => [null, new MixnetError('slow'), { status: '0x1', blockNumber: '0x5' }][n++] });

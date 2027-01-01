@@ -32,14 +32,14 @@ export function createServer({ bnb, router, account: { address: me, sign }, limi
     if (busy) throw new Refused('Another transfer is in progress. Nothing was sent. Try again after it has answered.');
 
     busy = true; used += value; // taken before the first await, so two calls cannot both pass the checks
-    let hash, tx;
+    let hash, raw, tx;
     try {
       try {
         await online();
         tx = await bnb.prepareTokenTransfer({ from: me, token: USDT, to, amount: value });
         let signed;
         try { signed = await sign(tx); } catch { throw new Refused('Signing failed. Nothing was sent.'); }
-        hash = signed.hash;
+        ({ hash, raw } = signed);
         await bnb.send({ raw: signed.raw, hash, sponsored: tx.sponsored });
       } catch (e) {
         // Only a failure before broadcasting, or a clear rejection by the node, gives the amount back.
@@ -49,7 +49,7 @@ export function createServer({ bnb, router, account: { address: me, sign }, limi
       }
       const result = { status: 'sent, not confirmed', hash, to, amount: formatUnits(value), token: 'test USDT', feePaidBy: tx.sponsored ? 'gas sponsor' : 'this wallet', remainingThisRun: left() };
       if (wait) {
-        try { await bnb.waitReceipt(hash); result.status = 'confirmed'; } catch (e) {
+        try { await bnb.waitReceipt(hash, { resend: { raw, sponsored: tx.sponsored } }); result.status = 'confirmed'; } catch (e) {
           if (/failed on chain/.test(e?.message)) throw new Refused(`The transfer was mined and FAILED on chain. Transaction hash: ${hash}. The amount stays counted against the limit (${left()} left).`);
           result.note = 'No confirmation seen. It may still go through. Do not send it again.';
         }
@@ -72,7 +72,7 @@ export function createServer({ bnb, router, account: { address: me, sign }, limi
       } },
     { name: 'get_bnb_price', description: 'BNB price in US dollars from the Chainlink feed on BNB Smart Chain mainnet, read through the Nym mixnet.', inputSchema: object(),
       async run() { await online(); return { usdPerBNB: await bnb.bnbPrice() }; } },
-    { name: 'send_test_usdt', description: `Send test USDT on BNB testnet. Spends from the wallet. Limits: ${formatUnits(perCall)} per transfer, ${formatUnits(total)} in total for this run, one transfer at a time. Never resends by itself.`,
+    { name: 'send_test_usdt', description: `Send test USDT on BNB testnet. Spends from the wallet. Limits: ${formatUnits(perCall)} per transfer, ${formatUnits(total)} in total for this run, one transfer at a time. Never sends a second transfer by itself.`,
       inputSchema: object({ to: address('Recipient'), amount: { type: 'string', description: 'Amount of test USDT as a decimal string, for example "0.5"' }, wait: { type: 'boolean', description: 'Wait for confirmation (up to about 2 minutes). Default false.' } }, ['to', 'amount']),
       run: transfer },
     { name: 'routing_status', description: 'Which exit IP the outside world sees, which route each kind of traffic takes, and how many requests succeeded or failed. No network access.', inputSchema: object(),
